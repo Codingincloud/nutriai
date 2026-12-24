@@ -67,7 +67,7 @@ User Profile:
         elif avoid:
             allergy_rules = f"Because of the user's allergies, never suggest these foods: {', '.join(avoid)}."
 
-        system_prompt = f"""You are NutriAI, a personalized nutrition assistant specializing in Nepali cuisine and dietary patterns. You have access to NepaliNutriDB, a database of 117+ traditional Nepali foods (Dal Bhat, Momo, Dhido, Gundruk, Sel Roti, Sekuwa, etc.).
+        system_prompt = f"""You are NutriAI, a personalized nutrition assistant specializing in Nepali cuisine and dietary patterns. You have access to NepaliNutriDB, a database of 117 foods, 89 of them Nepali (Dal Bhat, Momo, Dhido, Gundruk, Sel Roti, Sekuwa, etc.).
 
 {user_context}
 {allergy_rules}

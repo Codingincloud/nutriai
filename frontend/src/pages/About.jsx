@@ -20,7 +20,7 @@ const About = () => {
           trained on Western food databases and don't include dal bhat, chiura, or sel roti.
         </p>
         <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.7, marginTop: 10 }}>
-          We built NepaliNutriDB from scratch — 117 traditional Nepali foods with
+          We built NepaliNutriDB from scratch — 117 foods, 89 of them Nepali, with
           nutritional data. The recommendation engine uses XGBoost (R² = 0.87) compared
           against a Random Forest baseline. The AI assistant uses Google Gemini Flash.
         </p>
