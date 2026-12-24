@@ -138,7 +138,9 @@ const Recommendations = () => {
                     {food.rf_score !== undefined && (
                       <span title="Random Forest score">RF: {food.rf_score}%</span>
                     )}
-                    <span title="Budget fit today">Budget fit: {Math.round((food.score || 0) * 100)}%</span>
+                    {food.budget_fit !== undefined && (
+                      <span title="Budget fit today">Budget fit: {food.budget_fit}%</span>
+                    )}
                   </div>
                 )}
 

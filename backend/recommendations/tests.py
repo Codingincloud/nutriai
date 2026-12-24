@@ -62,3 +62,10 @@ class RecommendationAllergyTests(APITestCase):
         names = {r['name'] for r in get_recommendations(self.user, limit=200)}
         self.assertTrue(names)
         self.assertFalse(names & {'Til ko Achar', 'Kakro ko Achar', 'Masoor Dal'})
+
+    def test_budget_fit_is_its_own_score(self):
+        self.recommend('')
+        for food in self.client.get('/api/recommendations/generate/').data['results']:
+            # No trained model in tests: 50% of 0.5 quality + 30% budget fit + 20% of 0.5 preference
+            self.assertAlmostEqual(food['score'], 0.25 + 0.30 * food['budget_fit'] / 100 + 0.10, delta=0.003)
+            self.assertNotEqual(food['budget_fit'], food['match_percent'])

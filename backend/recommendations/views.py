@@ -285,6 +285,7 @@ class GetRecommendationsView(APIView):
                 'match_percent': round(hybrid * 100),
                 'xgb_score':     round(xgb_score * 100),
                 'rf_score':      round(rf_score * 100),
+                'budget_fit':    round(budget_fit * 100),
                 # Human-readable explanation
                 'reason':        _reason(food, rem_cal, rem_prot, rem_carb,
                                          rem_fat, over_budget),
