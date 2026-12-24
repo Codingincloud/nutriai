@@ -4,7 +4,7 @@ from django.test import SimpleTestCase
 from rest_framework.test import APITestCase
 
 from users.models import UserProfile
-from .allergies import FOOD_ALLERGENS, allowed_foods, read_allergies
+from .allergies import ALLERGY_WORDS, FOOD_ALLERGENS, REPLY_WORDS, _plain, allowed_foods, read_allergies
 from .models import Food, MealLog
 
 
@@ -56,6 +56,18 @@ class AllergyTableTests(APITestCase):
             self.assertFalse(names & {'Dal Bhat', 'Masoor Dal Cooked', 'Mung Dal Cooked', 'Chana Dal Cooked',
                                       'Rajma Cooked', 'Kwati'}, allergies)
             self.assertIn('Plain Rice', names)
+
+    def test_general_dish_names_cover_every_dish_of_that_kind(self):
+        for word, nepali in (('momo', 'मम'), ('dal', 'दाल'), ('achar', 'अचार')):
+            self.assertEqual(REPLY_WORDS[word], REPLY_WORDS[nepali])
+            for name, contains in FOOD_ALLERGENS.items():
+                if word in name.lower().split():
+                    self.assertLessEqual(set(contains.split()), set(REPLY_WORDS[word].split()), name)
+
+    def test_reply_words_are_written_the_way_replies_are_compared(self):
+        for word, contains in REPLY_WORDS.items():
+            self.assertEqual(word, _plain(word))
+            self.assertLessEqual(set(contains.split()), set(ALLERGY_WORDS), word)
 
     def test_unknown_food_is_not_allowed(self):
         Food.objects.create(name='New Dish', category='snack', calories=1, protein=1, carbohydrates=1, fat=1)

@@ -40,6 +40,36 @@ class ChatTests(APITestCase):
         _, reply = self.ask('Try til ko achar or boiled eggs with rice.', allergies='')
         self.assertNotIn('Allergy check', reply)
 
+    def test_reply_naming_the_allergen_or_a_general_dish_gets_a_warning(self):
+        for allergies, ai_reply, named in (
+                ('peanuts', 'Snack on a handful of roasted peanuts.', 'peanuts'),
+                ('peanuts', 'Peanuts—a handful.', 'peanuts'),
+                ('milk', 'Drink a glass of milk and some dahi.', 'milk, dahi'),
+                ('sesame', 'Try momo with sesame achar.', 'sesame, achar, momo'),
+                ('nuts', 'Try some **momos** with rice.', 'momos'),
+                ('lentils', 'Have a bowl of dal with rice.', 'dal'),
+                ('lentils', 'Try the Dal-Bhat.', 'Dal Bhat'),
+                ('mustard', 'Vegetable curries are good.', 'curries'),
+                ('gluten', 'Try fried buff momo.', 'Fried Buff Momo')):
+            _, reply = self.ask(ai_reply, allergies=allergies)
+            self.assertIn(f'Allergy check: this reply mentions {named}, which', reply)
+
+    def test_reply_in_nepali_is_checked(self):
+        for ai_reply, named in (('अन्डा र समय बजी खानुहोस्।', 'Samay Baji, Egg'),
+                                ('समयबजीमा स्वाद छ।', 'Samay Baji'),
+                                ('बिहान अण्डाको परिकार खानुहोस्।', 'अण्डाको')):
+            _, reply = self.ask(ai_reply, allergies='egg')
+            self.assertIn(f'Allergy check: this reply mentions {named}, which', reply)
+
+    def test_reply_without_the_allergen_gets_no_warning(self):
+        for allergies, ai_reply in (('eggs', 'Grilled eggplant with rice.'),
+                                    ('nuts', 'Coconut water.'),
+                                    ('gluten', 'Choose gluten-free grains such as rice.'),
+                                    ('lentils', 'दालचिनी चिया।'),        # cinnamon, not dal
+                                    ('', 'Eat peanuts and dal.')):
+            _, reply = self.ask(ai_reply, allergies=allergies)
+            self.assertEqual(reply, ai_reply)
+
     def test_allergy_that_cannot_be_checked_blocks_food_suggestions(self):
         prompt, reply = self.ask('Try Dal Bhat.', allergies='penuts')
         self.assertIn('Do not suggest specific foods', prompt)

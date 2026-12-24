@@ -8,6 +8,8 @@ Key design decisions:
   - A food that is not in the table is UNKNOWN and is never suggested to someone
     with an allergy. The same goes for an allergy we cannot understand: nothing
     is suggested until it is reworded, instead of quietly ignoring it.
+  - The assistant's replies are free text, so named_in_reply() looks for the allergen
+    words and dish names listed here. It cannot recognise a dish that is not listed.
   - The table is based on typical recipes. It is a help, NOT a medical guarantee.
 """
 import re
@@ -169,6 +171,77 @@ FOOD_ALLERGENS = {
     'Waffle':                 'dairy gluten egg soy',
 }
 
+# ── Names the assistant may use that are not in the food table ───────────────
+# Dishes named without saying which kind, and everyday foods made with an allergen.
+REPLY_WORDS = {
+    'momo':       'gluten soy sesame nuts dairy mustard',
+    'dumpling':   'gluten soy sesame nuts dairy mustard',
+    'dal':        'legumes dairy mustard',
+    'daal':       'legumes dairy mustard',
+    'dhal':       'legumes dairy mustard',
+    'achar':      'mustard sesame soy',
+    'pickle':     'mustard sesame soy',
+    'chutney':    'mustard sesame soy nuts',
+    'curry':      'mustard',
+    'tarkari':    'mustard',
+    'saag':       'mustard',
+    'chatpate':   'nuts legumes mustard gluten',
+    'bread':      'gluten dairy soy',
+    'chapati':    'gluten dairy',
+    'paratha':    'gluten dairy',
+    'noodle':     'gluten egg soy',
+    'thukpa':     'gluten egg soy',
+    'soy sauce':  'soy gluten',
+    'biscuit':    'gluten dairy egg',
+    'cake':       'gluten dairy egg',
+    'omelette':   'egg dairy',
+    'omelet':     'egg dairy',
+    'mayonnaise': 'egg mustard',
+    'mayo':       'egg mustard',
+    'mohi':       'dairy',
+    'buttermilk': 'dairy',
+    'doodh':      'dairy',
+    'gheu':       'dairy',
+    'tahini':     'sesame',
+    'hummus':     'legumes sesame',
+    'sprout':     'legumes soy',
+    # Nepali script (the dishes in the database also have their own Nepali names)
+    'मम':         'gluten soy sesame nuts dairy mustard',
+    'मोमो':       'gluten soy sesame nuts dairy mustard',
+    'दाल':        'legumes dairy mustard',
+    'अचार':       'mustard sesame soy',
+    'तरकारी':     'mustard',
+    'साग':        'mustard',
+    'बदाम':       'nuts',
+    'काजु':       'nuts',
+    'काजू':       'nuts',
+    'ओखर':        'nuts',
+    'पिस्ता':     'nuts',
+    'दूध':        'dairy',
+    'दुध':        'dairy',
+    'दही':        'dairy',
+    'घिउ':        'dairy',
+    'पनीर':       'dairy',
+    'मही':        'dairy',
+    'गहुँ':       'gluten',
+    'मैदा':       'gluten',
+    'सुजी':       'gluten',
+    'अण्डा':      'egg',
+    'अंडा':       'egg',
+    'भटमास':      'soy',
+    'तिल':        'sesame',
+    'माछा':       'fish',
+    'झिंगे':      'shellfish',
+    'तोरी':       'mustard',
+    'चना':        'legumes',
+    'केराउ':      'legumes',
+    'सिमी':       'legumes',
+    'बोडी':       'legumes',
+}
+
+# English plurals, and the Nepali endings that are written joined to the noun
+WORD_ENDINGS = '(?:s|es|हरू|हरु|को|का|मा|लाई|ले|सँग|बाट|सहित)*'
+
 
 def _words(text):
     """Lower-case words with plurals removed: "Nuts, Lentils" -> ['nut', 'lentil']"""
@@ -235,6 +308,38 @@ def allowed_foods(foods, allergies_text):
         if contains is not None and not contains & allergens:
             allowed.append(food)
     return allowed
+
+
+def _plain(text):
+    """Lower case, with everything except letters, vowel signs and digits as a space."""
+    text = ''.join(c for c in unicodedata.normalize('NFKC', text).lower() if unicodedata.category(c) != 'Cf')
+    return ' '.join(''.join(c if unicodedata.category(c)[0] in 'LMN' else ' ' for c in text).split())
+
+
+def named_in_reply(reply, foods, allergens):
+    """
+    Foods and allergens named in the assistant's reply, out of `foods` (the ones the
+    user should not have) and the words that stand for the user's `allergens`.
+    """
+    names = {word: None for allergen in allergens for word in ALLERGY_WORDS[allergen].split()}
+    names.update({word: None for word, contains in REPLY_WORDS.items() if allergens & set(contains.split())})
+    for food in foods:
+        for name in (food.name, food.name_nepali):
+            if _plain(name):
+                names[_plain(name)] = food.name
+
+    # "gluten-free" does not suggest gluten
+    text = f" {_plain(re.sub(r'[a-z]+[-‐‑]free', ' ', reply, flags=re.IGNORECASE))} "
+    found = []
+    # Longest first, and each match is taken out: "Fried Buff Momo" is not also "momo"
+    for name in sorted(names, key=len, reverse=True):
+        # "samaybaji" is the same dish as "samay baji", and "curries" as "curry"
+        pattern = re.sub('y$', '(?:y|ie)', name).replace(' ', ' ?')
+        match = re.search(f'(?<= ){pattern}{WORD_ENDINGS}(?= )', text)
+        if match:
+            found.append(names[name] or match.group())
+            text = re.sub(f'(?<= ){pattern}{WORD_ENDINGS}(?= )', '.', text)
+    return list(dict.fromkeys(found))
 
 
 def allergy_check(allergies_text):

@@ -3,28 +3,27 @@ from django.conf import settings
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import permissions, status
-from nutrition.allergies import allowed_foods, read_allergies
+from nutrition.allergies import allowed_foods, named_in_reply, read_allergies
 from nutrition.models import Food
 from users.models import UserProfile
 from .models import ChatMessage
 import datetime
-import re
 
 
 def _foods_to_avoid(user):
-    """Returns (names of foods the allergy filter blocks, allergies we could not understand)."""
+    """Returns (foods the allergy filter blocks, the user's allergens, allergies we could not understand)."""
     try:
         allergies = user.profile.allergies
     except UserProfile.DoesNotExist:
         allergies = ''
     foods = Food.objects.all()
     allowed = {food.id for food in allowed_foods(foods, allergies)}
-    return [food.name for food in foods if food.id not in allowed], read_allergies(allergies)[1]
+    return [food for food in foods if food.id not in allowed], *read_allergies(allergies)
 
 
-def _allergy_note(reply, avoid):
+def _allergy_note(reply, avoid, allergens):
     """The AI may ignore its instructions, so check the foods it named ourselves."""
-    named = [name for name in avoid if re.search(rf'\b{re.escape(name)}(s|es)?\b', reply, re.IGNORECASE)]
+    named = named_in_reply(reply, avoid, allergens)
     if not named:
         return ''
     return (f"\n\nAllergy check: this reply mentions {', '.join(named)}, which may not be safe with the "
@@ -60,12 +59,12 @@ User Profile:
         except UserProfile.DoesNotExist:
             user_context = f'User: {request.user.username}'
         
-        avoid, not_understood = _foods_to_avoid(request.user)
+        avoid, allergens, not_understood = _foods_to_avoid(request.user)
         allergy_rules = ''
         if not_understood:
             allergy_rules = f"The user's allergies include {', '.join(not_understood)}, which NutriAI could not check. Do not suggest specific foods; ask the user to check with a doctor or dietitian."
         elif avoid:
-            allergy_rules = f"Because of the user's allergies, never suggest these foods: {', '.join(avoid)}."
+            allergy_rules = f"Because of the user's allergies, never suggest these foods: {', '.join(food.name for food in avoid)}."
 
         system_prompt = f"""You are NutriAI, a personalized nutrition assistant specializing in Nepali cuisine and dietary patterns. You have access to NepaliNutriDB, a database of 117 foods, 89 of them Nepali (Dal Bhat, Momo, Dhido, Gundruk, Sel Roti, Sekuwa, etc.).
 
@@ -85,7 +84,7 @@ Provide helpful, personalized, and safe nutrition advice. When relevant, suggest
         except Exception as e:
             reply = f'Sorry, I encountered an error connecting to the AI. Please try again. Error: {str(e)}'
         
-        reply += _allergy_note(reply, avoid)
+        reply += _allergy_note(reply, avoid, allergens)
 
         # Save to DB
         try:
