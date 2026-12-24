@@ -44,3 +44,15 @@ class ChatTests(APITestCase):
         prompt, reply = self.ask('Try Dal Bhat.', allergies='penuts')
         self.assertIn('Do not suggest specific foods', prompt)
         self.assertIn('Allergy check: this reply mentions Dal Bhat', reply)
+
+    def test_profile_is_sent_to_the_ai(self):
+        prompt, _ = self.ask(age=22, gender='male', height_cm=175, weight_kg=70, allergies='Eggs')
+        self.assertIn('- Age: 22, Gender: male', prompt)
+        self.assertIn('- BMI: 22.9', prompt)
+        self.assertIn(f'- Daily Calorie Target: {self.profile.calorie_target:.0f} kcal', prompt)
+        self.assertIn('- Allergies: Eggs', prompt)
+
+    def test_empty_profile_is_sent_as_unknown(self):
+        prompt, _ = self.ask()
+        self.assertIn('- BMI: Unknown', prompt)
+        self.assertIn('- Daily Calorie Target: Unknown', prompt)

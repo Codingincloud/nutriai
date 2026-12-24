@@ -43,19 +43,21 @@ class ChatView(APIView):
         user_context = ''
         try:
             profile = request.user.profile
+            bmi = f'{profile.bmi:.1f}' if profile.bmi else 'Unknown'
+            calorie_target = f'{profile.calorie_target:.0f} kcal' if profile.calorie_target else 'Unknown'
             user_context = f"""
 User Profile:
 - Name: {request.user.username}
 - Age: {profile.age}, Gender: {profile.gender}
 - Height: {profile.height_cm}cm, Weight: {profile.weight_kg}kg
-- BMI: {profile.bmi:.1f if profile.bmi else 'Unknown'}
+- BMI: {bmi}
 - Health Goal: {profile.health_goal}
-- Daily Calorie Target: {profile.calorie_target:.0f if profile.calorie_target else 'Unknown'} kcal
+- Daily Calorie Target: {calorie_target}
 - Dietary Preference: {profile.dietary_preference}
 - Allergies: {profile.allergies or 'None'}
 - Health Conditions: {profile.health_conditions or 'None'}
 """
-        except Exception:
+        except UserProfile.DoesNotExist:
             user_context = f'User: {request.user.username}'
         
         avoid, not_understood = _foods_to_avoid(request.user)
