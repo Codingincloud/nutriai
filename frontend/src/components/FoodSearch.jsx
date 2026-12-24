@@ -73,7 +73,7 @@ const FoodSearch = ({ onSelect }) => {
                   {food.name_nepali && <div className="food-name-nepali">{food.name_nepali}</div>}
                 </div>
                 <div className="food-meta">
-                  <span className="food-calories">{Math.round(food.calories)} kcal</span>
+                  <span className="food-calories">{Math.round(food.calories)} kcal / 100g</span>
                   <span className="food-category">{food.category}</span>
                 </div>
               </div>

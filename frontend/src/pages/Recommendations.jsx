@@ -156,6 +156,7 @@ const Recommendations = () => {
                   <span>P: {Math.round(food.protein || 0)}g</span>
                   <span>C: {Math.round(food.carbohydrates || 0)}g</span>
                   <span>F: {Math.round(food.fat || 0)}g</span>
+                  <span>per 100g</span>
                 </div>
 
                 {/* Tags */}

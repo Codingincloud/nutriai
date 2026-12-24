@@ -5,7 +5,7 @@ from rest_framework.test import APITestCase
 
 from users.models import UserProfile
 from .allergies import FOOD_ALLERGENS, allowed_foods, read_allergies
-from .models import Food
+from .models import Food, MealLog
 
 
 class ReadAllergiesTests(SimpleTestCase):
@@ -54,3 +54,43 @@ class AllergyTableTests(APITestCase):
         res = self.client.put('/api/users/profile/', {'allergies': 'Eggs, penuts'}, format='json')
         self.assertEqual(res.data['allergy_check']['excluded'], ['egg'])
         self.assertEqual(res.data['allergy_check']['not_understood'], ['penuts'])
+
+
+class PortionTests(APITestCase):
+    """Food values are per 100 g, whatever the usual serving size is."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command('import_foods', verbosity=0)
+        cls.user = User.objects.create_user('sita')
+
+    def setUp(self):
+        self.client.force_authenticate(self.user)
+
+    def log(self, name, grams):
+        food = Food.objects.get(name=name)
+        return self.client.post('/api/nutrition/logs/', {'food': food.id, 'meal_type': 'lunch', 'quantity_g': grams}).data
+
+    def test_totals_are_per_100g(self):
+        rice = self.log('Plain Rice', 200)       # 130 kcal per 100 g, usual serving 200 g
+        self.assertEqual(rice['total_calories'], 260)
+        self.assertEqual(rice['total_carbs'], 56)
+        oil = self.log('Mustard Oil', 14)        # 884 kcal per 100 g, usual serving 14 g
+        self.assertEqual(oil['total_calories'], 123.76)
+        self.assertEqual(oil['total_fat'], 14)
+
+        daily = self.client.get('/api/nutrition/daily-summary/').data
+        self.assertEqual(daily['total_calories'], 383.8)
+        weekly = self.client.get('/api/nutrition/weekly-summary/').data
+        self.assertEqual(weekly[-1]['calories'], 383.8)
+
+    def test_recommendation_budget_uses_the_same_maths(self):
+        from recommendations.views import _get_budget
+        self.log('Plain Rice', 200)
+        self.assertEqual(_get_budget(self.user)[4], 2000 - 260)
+
+    def test_nutrients_never_weigh_more_than_the_portion(self):
+        for food in Food.objects.all():
+            log = MealLog(food=food, quantity_g=food.serving_size_g)
+            macros = log.nutrient('protein') + log.nutrient('carbohydrates') + log.nutrient('fat')
+            self.assertLessEqual(macros, food.serving_size_g, food.name)

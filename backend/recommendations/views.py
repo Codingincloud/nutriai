@@ -62,13 +62,10 @@ def _get_budget(user):
     today = datetime.date.today()
     logs  = MealLog.objects.filter(user=user, date=today)
 
-    def safe(v):
-        return float(v) if v else 0.0
-
-    consumed_cal  = sum(safe(l.food.calories)      * safe(l.quantity_g) / max(safe(l.food.serving_size_g), 1) for l in logs)
-    consumed_prot = sum(safe(l.food.protein)       * safe(l.quantity_g) / max(safe(l.food.serving_size_g), 1) for l in logs)
-    consumed_carb = sum(safe(l.food.carbohydrates) * safe(l.quantity_g) / max(safe(l.food.serving_size_g), 1) for l in logs)
-    consumed_fat  = sum(safe(l.food.fat)           * safe(l.quantity_g) / max(safe(l.food.serving_size_g), 1) for l in logs)
+    consumed_cal  = sum(l.nutrient('calories') for l in logs)
+    consumed_prot = sum(l.nutrient('protein') for l in logs)
+    consumed_carb = sum(l.nutrient('carbohydrates') for l in logs)
+    consumed_fat  = sum(l.nutrient('fat') for l in logs)
 
     rem_cal  = calorie_target  - consumed_cal
     rem_prot = prot_target - consumed_prot

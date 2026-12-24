@@ -28,6 +28,7 @@ class Food(models.Model):
     name_nepali = models.CharField(max_length=255, blank=True)
     category = models.CharField(max_length=50, choices=CATEGORY_CHOICES)
     
+    # Nutrient values are per 100 g, NOT per serving (serving_size_g is only the usual portion)
     calories = models.FloatField()
     protein = models.FloatField()
     carbohydrates = models.FloatField()
@@ -67,6 +68,10 @@ class MealLog(models.Model):
     logged_at = models.DateTimeField(auto_now_add=True)
     # Changed from auto_now_add to allow date filtering for past/future days
     date = models.DateField(default=datetime.date.today)
+
+    def nutrient(self, field):
+        """Amount of a nutrient in this portion, e.g. log.nutrient('calories')"""
+        return (getattr(self.food, field) or 0) * self.quantity_g / 100
 
     def __str__(self):
         return f"{self.user.username} - {self.food.name} ({self.date})"

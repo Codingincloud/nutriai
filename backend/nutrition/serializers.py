@@ -25,17 +25,14 @@ class MealLogSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('Portion size cannot exceed 5000g.')
         return value
 
-    def _multiplier(self, obj):
-        return obj.quantity_g / max(obj.food.serving_size_g, 1)
-
     def get_total_calories(self, obj):
-        return round(obj.food.calories * self._multiplier(obj), 2)
+        return round(obj.nutrient('calories'), 2)
 
     def get_total_protein(self, obj):
-        return round(obj.food.protein * self._multiplier(obj), 2)
+        return round(obj.nutrient('protein'), 2)
 
     def get_total_carbs(self, obj):
-        return round(obj.food.carbohydrates * self._multiplier(obj), 2)
+        return round(obj.nutrient('carbohydrates'), 2)
 
     def get_total_fat(self, obj):
-        return round(obj.food.fat * self._multiplier(obj), 2)
+        return round(obj.nutrient('fat'), 2)
