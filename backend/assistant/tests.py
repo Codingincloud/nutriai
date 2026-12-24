@@ -1,0 +1,46 @@
+from unittest import mock
+
+from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.test import override_settings
+from rest_framework.test import APITestCase
+
+from users.models import UserProfile
+
+
+@override_settings(GEMINI_API_KEY='test-key')
+class ChatTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('import_foods', verbosity=0)
+        cls.user = User.objects.create_user('sita')
+        cls.profile = UserProfile.objects.create(user=cls.user)
+
+    def ask(self, ai_reply='Eat well.', **profile):
+        """Returns (prompt sent to Gemini, reply shown to the user). Gemini itself is mocked."""
+        for field, value in profile.items():
+            setattr(self.profile, field, value)
+        self.profile.save()
+        self.client.force_authenticate(User.objects.get(pk=self.user.pk))
+        with mock.patch('assistant.views.genai') as genai:
+            generate = genai.GenerativeModel.return_value.generate_content
+            generate.return_value.text = ai_reply
+            res = self.client.post('/api/assistant/chat/', {'message': 'What should I eat?'})
+        return generate.call_args[0][0], res.data['reply']
+
+    def test_foods_to_avoid_are_sent_to_the_ai(self):
+        prompt, reply = self.ask(allergies='Eggs')
+        self.assertIn('never suggest these foods: ', prompt)
+        self.assertIn('Egg Curry', prompt)
+        self.assertEqual(reply, 'Eat well.')
+
+    def test_reply_naming_an_unsafe_food_gets_a_warning(self):
+        _, reply = self.ask('Try til ko achar or boiled eggs with rice.', allergies='sesame')
+        self.assertIn('Allergy check: this reply mentions Til ko Achar, which', reply)
+        _, reply = self.ask('Try til ko achar or boiled eggs with rice.', allergies='')
+        self.assertNotIn('Allergy check', reply)
+
+    def test_allergy_that_cannot_be_checked_blocks_food_suggestions(self):
+        prompt, reply = self.ask('Try Dal Bhat.', allergies='penuts')
+        self.assertIn('Do not suggest specific foods', prompt)
+        self.assertIn('Allergy check: this reply mentions Dal Bhat', reply)

@@ -39,6 +39,7 @@ const Assistant = () => {
 
           <div style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: 1.6, padding: '0 2px' }}>
             Responses are AI-generated and may be inaccurate. Always verify nutritional advice with a qualified dietitian.
+            Allergy checks here are a help, not a medical guarantee: check the ingredients yourself.
           </div>
         </div>
       </div>
