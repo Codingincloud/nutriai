@@ -40,6 +40,23 @@ class AllergyTableTests(APITestCase):
             for food in Food.objects.filter(**{flag: True}):
                 self.assertIn(allergen, FOOD_ALLERGENS[food.name].split(), food.name)
 
+    def test_similar_dishes_agree(self):
+        def contains(name):
+            return set(FOOD_ALLERGENS[name].split())
+        for name in ('Masoor Dal Cooked', 'Mung Dal Cooked', 'Chana Dal Cooked', 'Rajma Cooked', 'Kwati'):
+            self.assertLessEqual(contains('Dal Bhat'), contains(name), name)
+        for name in ('Buff Momo', 'Chicken Momo', 'Veg Momo', 'Fried Buff Momo'):
+            self.assertLessEqual(contains('Tomato Achar'), contains(name), name)
+        self.assertEqual(contains('Paneer Curry') - contains('Kerau Paneer'), set())
+        self.assertEqual(contains('Pakoda') - contains('Aloo Chop'), set())
+
+    def test_cooked_dals_are_not_allowed_with_dairy_or_mustard(self):
+        for allergies in ('dairy', 'mustard'):
+            names = {f.name for f in allowed_foods(Food.objects.all(), allergies)}
+            self.assertFalse(names & {'Dal Bhat', 'Masoor Dal Cooked', 'Mung Dal Cooked', 'Chana Dal Cooked',
+                                      'Rajma Cooked', 'Kwati'}, allergies)
+            self.assertIn('Plain Rice', names)
+
     def test_unknown_food_is_not_allowed(self):
         Food.objects.create(name='New Dish', category='snack', calories=1, protein=1, carbohydrates=1, fat=1)
         names = [f.name for f in allowed_foods(Food.objects.all(), 'egg')]

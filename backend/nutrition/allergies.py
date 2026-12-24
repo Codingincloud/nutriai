@@ -40,7 +40,7 @@ NO_ALLERGY = {'no', 'none', 'nil', 'na', 'n a', 'nothing', 'no allergy', 'no kno
 # ── What each food usually contains ──────────────────────────────────────────
 # '' = we looked at it and expect none of the allergens above.
 FOOD_ALLERGENS = {
-    # Staples
+    # Staples (dals are often tempered in ghee or mustard oil)
     'Dal Bhat':               'legumes dairy mustard',
     'Dhido':                  '',
     'Chiura':                 '',
@@ -48,33 +48,33 @@ FOOD_ALLERGENS = {
     'Plain Rice':             '',
     'Jeera Rice':             'dairy',
     'Pulao':                  'nuts dairy legumes',
-    'Masoor Dal Cooked':      'legumes',
-    'Mung Dal Cooked':        'legumes',
-    'Chana Dal Cooked':       'legumes',
-    'Rajma Cooked':           'legumes',
-    'Kwati':                  'legumes soy mustard',
+    'Masoor Dal Cooked':      'legumes dairy mustard',
+    'Mung Dal Cooked':        'legumes dairy mustard',
+    'Chana Dal Cooked':       'legumes dairy mustard',
+    'Rajma Cooked':           'legumes dairy mustard',
+    'Kwati':                  'legumes soy dairy mustard',
     'Samay Baji':             'egg soy legumes nuts fish mustard sesame',
     # Breads
     'Puri':                   'gluten',
-    'Roti':                   'gluten',
+    'Roti':                   'gluten dairy',
     'Tornak':                 'gluten',
     'Naan':                   'gluten dairy egg',
-    # Snacks (momo counts the achar it is served with)
-    'Buff Momo':              'gluten soy sesame nuts',
-    'Chicken Momo':           'gluten soy sesame nuts',
-    'Veg Momo':               'gluten soy sesame nuts dairy',
-    'Fried Buff Momo':        'gluten soy sesame nuts',
+    # Snacks (momo counts the achar it is served with; samosa and nimki dough is often made with ghee)
+    'Buff Momo':              'gluten soy sesame nuts mustard',
+    'Chicken Momo':           'gluten soy sesame nuts mustard',
+    'Veg Momo':               'gluten soy sesame nuts dairy mustard',
+    'Fried Buff Momo':        'gluten soy sesame nuts mustard',
     'Chatamari':              'egg mustard',
     'Bara':                   'legumes egg mustard',
     'Sel Roti':               'dairy',
     'Yomari':                 'nuts dairy sesame',
     'Lakhamari':              'dairy gluten legumes',
-    'Samosa':                 'gluten legumes nuts mustard',
-    'Pakoda':                 'gluten legumes',
+    'Samosa':                 'gluten legumes nuts dairy mustard',
+    'Pakoda':                 'gluten legumes mustard',
     'Aloo Chop':              'gluten legumes mustard',
-    'Phuraula':               'legumes',
+    'Phuraula':               'legumes mustard',
     'Khajuri':                'gluten dairy',
-    'Nimki':                  'gluten',
+    'Nimki':                  'gluten dairy',
     'Pani Puri':              'gluten legumes',
     'Chana Chatpate':         'nuts legumes mustard gluten',
     # Curries and vegetables (usually cooked in mustard oil)
@@ -89,7 +89,7 @@ FOOD_ALLERGENS = {
     'Chana Masala':           'legumes mustard',
     'Aloo Kerau':             'legumes mustard',
     'Tama Aloo':              'mustard legumes',
-    'Kerau Paneer':           'dairy legumes mustard',
+    'Kerau Paneer':           'dairy legumes mustard nuts',
     'Mula ko Tarkari':        'mustard',
     'Farsi ko Tarkari':       'mustard',
     'Karela ko Tarkari':      'mustard',
@@ -165,7 +165,7 @@ FOOD_ALLERGENS = {
     'Oatmeal':                'gluten',
     'Yogurt':                 'dairy',
     'Toast':                  'gluten dairy soy',
-    'Pancake':                'dairy gluten egg',
+    'Pancake':                'dairy gluten egg soy',
     'Waffle':                 'dairy gluten egg soy',
 }
 
