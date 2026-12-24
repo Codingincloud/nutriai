@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api/axios';
+import AllergyNote from '../components/AllergyNote';
 import { FiRefreshCw, FiPlusCircle, FiThumbsUp, FiThumbsDown, FiInfo } from 'react-icons/fi';
 import './Recommendations.css';
 
@@ -10,6 +11,7 @@ const Recommendations = () => {
   const [addingId, setAddingId]               = useState(null);
   const [feedbackMap, setFeedbackMap]         = useState({});
   const [loggedIds, setLoggedIds]             = useState(new Set());
+  const [allergyCheck, setAllergyCheck]       = useState(null);
 
   useEffect(() => { fetchRecommendations(); }, []);
 
@@ -20,6 +22,7 @@ const Recommendations = () => {
       const res = await api.get('/recommendations/generate/');
       const data = res.data.results || res.data || [];
       setRecommendations(data);
+      setAllergyCheck(res.data.allergy_check || null);
       // Pre-populate feedback map from backend behavioral data
       const fb = {};
       data.forEach(f => {
@@ -85,6 +88,7 @@ const Recommendations = () => {
       </div>
 
       {error && <div className="error-banner">{error}</div>}
+      <AllergyNote check={allergyCheck} />
 
       {loading ? (
         <div className="rec-grid">
@@ -95,7 +99,9 @@ const Recommendations = () => {
           <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>🥗</div>
           <h3>No recommendations yet</h3>
           <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem', fontSize: '13px' }}>
-            Complete your Health Profile (age, weight, goal), then click Refresh.
+            {allergyCheck?.not_understood?.length > 0
+              ? 'Correct the allergies in your Health Profile, then click Refresh.'
+              : 'Complete your Health Profile (age, weight, goal), then click Refresh.'}
           </p>
         </div>
       ) : (
@@ -132,7 +138,9 @@ const Recommendations = () => {
                     {food.rf_score !== undefined && (
                       <span title="Random Forest score">RF: {food.rf_score}%</span>
                     )}
-                    <span title="Budget fit today">Budget fit: {Math.round((food.score || 0) * 100)}%</span>
+                    {food.budget_fit !== undefined && (
+                      <span title="Budget fit today">Budget fit: {food.budget_fit}%</span>
+                    )}
                   </div>
                 )}
 
@@ -150,6 +158,7 @@ const Recommendations = () => {
                   <span>P: {Math.round(food.protein || 0)}g</span>
                   <span>C: {Math.round(food.carbohydrates || 0)}g</span>
                   <span>F: {Math.round(food.fat || 0)}g</span>
+                  <span>per 100g</span>
                 </div>
 
                 {/* Tags */}

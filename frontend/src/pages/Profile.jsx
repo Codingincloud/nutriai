@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
+import AllergyNote from '../components/AllergyNote';
 import './Profile.css';
 
 const Profile = () => {
@@ -149,6 +150,9 @@ const Profile = () => {
               <div className="form-group">
                 <label className="form-label">Allergies (comma separated)</label>
                 <input type="text" name="allergies" value={formData.allergies} onChange={handleChange} placeholder="e.g. nuts, dairy, gluten" />
+                <p className="allergy-hint">
+                  We can check: {(user?.allergy_check?.supported || []).join(', ')}. This is a help, not a medical guarantee.
+                </p>
               </div>
               <div className="form-group">
                 <label className="form-label">Health Conditions (comma separated)</label>
@@ -156,6 +160,8 @@ const Profile = () => {
               </div>
             </div>
           </div>
+
+          <AllergyNote check={user?.allergy_check} />
 
           <div className="form-actions">
             <button type="submit" className="btn-primary" disabled={loading}>

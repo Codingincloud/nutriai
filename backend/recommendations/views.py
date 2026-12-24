@@ -3,7 +3,7 @@ NutriAI — Recommendation Scoring Engine
 Hybrid formula: 50% XGBoost quality + 30% budget fit + 20% preference history
 
 Key design decisions:
-  - Allergens: HARD EXCLUSION only (via queryset filter, never soft penalty)
+  - Allergens: HARD EXCLUSION only (via nutrition/allergies.py, never soft penalty)
   - Negative remaining budget: clamped to 0; "over budget" branches to low-cal path
   - Normalization: derived from user's calorie_target / meals_per_day (not hardcoded)
   - Behavioral learning: wired into the score formula, not just UI styling
@@ -16,7 +16,9 @@ from rest_framework import viewsets, permissions
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from nutrition.allergies import allergy_check, allowed_foods
 from nutrition.models import Food, MealLog
+from users.models import UserProfile
 from .models import RecommendationHistory
 from .serializers import RecommendationHistorySerializer
 
@@ -60,13 +62,10 @@ def _get_budget(user):
     today = datetime.date.today()
     logs  = MealLog.objects.filter(user=user, date=today)
 
-    def safe(v):
-        return float(v) if v else 0.0
-
-    consumed_cal  = sum(safe(l.food.calories)      * safe(l.quantity_g) / max(safe(l.food.serving_size_g), 1) for l in logs)
-    consumed_prot = sum(safe(l.food.protein)       * safe(l.quantity_g) / max(safe(l.food.serving_size_g), 1) for l in logs)
-    consumed_carb = sum(safe(l.food.carbohydrates) * safe(l.quantity_g) / max(safe(l.food.serving_size_g), 1) for l in logs)
-    consumed_fat  = sum(safe(l.food.fat)           * safe(l.quantity_g) / max(safe(l.food.serving_size_g), 1) for l in logs)
+    consumed_cal  = sum(l.nutrient('calories') for l in logs)
+    consumed_prot = sum(l.nutrient('protein') for l in logs)
+    consumed_carb = sum(l.nutrient('carbohydrates') for l in logs)
+    consumed_fat  = sum(l.nutrient('fat') for l in logs)
 
     rem_cal  = calorie_target  - consumed_cal
     rem_prot = prot_target - consumed_prot
@@ -202,11 +201,13 @@ class GetRecommendationsView(APIView):
         # ── 1. User profile ───────────────────────────────────────────────
         dietary_pref  = 'none'
         health_cond   = ''
+        allergies     = ''
         try:
             profile      = request.user.profile
             dietary_pref = profile.dietary_preference or 'none'
             health_cond  = (profile.health_conditions or '').lower()
-        except Exception:
+            allergies    = profile.allergies
+        except UserProfile.DoesNotExist:
             pass
 
         # ── 2. Daily budget (clamped, with over-budget flag) ──────────────
@@ -230,11 +231,10 @@ class GetRecommendationsView(APIView):
             foods = foods.filter(sugar__lt=15)
         if 'hypertension' in health_cond:
             foods = foods.filter(sodium__lt=300)
-        # Note: allergens excluded at queryset level — no soft penalty needed
-
-        foods = list(foods)
+        foods = allowed_foods(foods, allergies)
+        check = allergy_check(allergies)
         if not foods:
-            return Response([])
+            return Response({'results': [], 'allergy_check': check})
 
         # ── 5. Score each food ────────────────────────────────────────────
         results = []
@@ -285,6 +285,7 @@ class GetRecommendationsView(APIView):
                 'match_percent': round(hybrid * 100),
                 'xgb_score':     round(xgb_score * 100),
                 'rf_score':      round(rf_score * 100),
+                'budget_fit':    round(budget_fit * 100),
                 # Human-readable explanation
                 'reason':        _reason(food, rem_cal, rem_prot, rem_carb,
                                          rem_fat, over_budget),
@@ -294,7 +295,7 @@ class GetRecommendationsView(APIView):
             })
 
         results.sort(key=lambda x: x['score'], reverse=True)
-        return Response(results[:15])
+        return Response({'results': results[:15], 'allergy_check': check})
 
 
 class RecommendationFeedbackView(APIView):

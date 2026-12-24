@@ -12,13 +12,13 @@ const AuthLeftPanel = () => (
         <span className="wm-nutri">Nutri</span><span className="wm-ai">AI</span>
       </div>
       <p className="auth-brand-tagline">
-        Nutrition tracking built for Nepali dietary culture — 117 local foods,
+        Nutrition tracking built for Nepali dietary culture — 117 foods, 89 of them Nepali,
         XGBoost recommendations, AI assistant.
       </p>
       <div className="auth-stats">
         <div className="auth-stat-item">
           <div className="auth-stat-num">117</div>
-          <div className="auth-stat-label">Nepali foods in NepaliNutriDB</div>
+          <div className="auth-stat-label">foods in NepaliNutriDB, 89 Nepali</div>
         </div>
         <div className="auth-stat-item">
           <div className="auth-stat-num">0.87</div>

@@ -39,6 +39,8 @@ const Assistant = () => {
 
           <div style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: 1.6, padding: '0 2px' }}>
             Responses are AI-generated and may be inaccurate. Always verify nutritional advice with a qualified dietitian.
+            Allergy checks here only recognise common allergen words and the dishes NutriAI knows, so a reply
+            without a warning is not proof that a food is safe. They are a help, not a medical guarantee: check the ingredients yourself.
           </div>
         </div>
       </div>

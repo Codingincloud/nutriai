@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
+from nutrition.allergies import allergy_check
 from .models import UserProfile
 
 class UserSerializer(serializers.ModelSerializer):
@@ -13,6 +14,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
     email = serializers.CharField(source='user.email', read_only=True)
     first_name = serializers.CharField(source='user.first_name', read_only=True)
     last_name = serializers.CharField(source='user.last_name', read_only=True)
+    allergy_check = serializers.SerializerMethodField()
 
     class Meta:
         model = UserProfile
@@ -20,11 +22,14 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'id', 'username', 'email', 'first_name', 'last_name',
             'age', 'gender', 'height_cm', 'weight_kg', 'goal_weight_kg',
             'activity_level', 'health_goal', 'dietary_preference',
-            'allergies', 'health_conditions',
+            'allergies', 'allergy_check', 'health_conditions',
             'bmi', 'bmr', 'tdee', 'calorie_target',
             'created_at', 'updated_at',
         ]
         read_only_fields = ('bmi', 'bmr', 'tdee', 'calorie_target', 'created_at', 'updated_at')
+
+    def get_allergy_check(self, obj):
+        return allergy_check(obj.allergies)
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)

@@ -1,3 +1,4 @@
+from nutrition.allergies import allowed_foods
 from nutrition.models import Food
 from recommendations.models import RecommendationHistory
 from users.models import UserProfile
@@ -17,15 +18,7 @@ def get_recommendations(user, limit=5, meal_type='lunch'):
         foods = foods.filter(is_gluten_free=True)
         
     # Safety filters
-    allergies = [a.strip().lower() for a in profile.allergies.split(',')] if profile.allergies else []
-    if 'nut' in allergies or 'nuts' in allergies or 'peanut' in allergies:
-        foods = foods.filter(contains_nuts=False)
-    if 'dairy' in allergies or 'milk' in allergies:
-        foods = foods.filter(contains_dairy=False)
-    if 'gluten' in allergies or 'wheat' in allergies:
-        foods = foods.filter(contains_gluten=False)
-    if 'egg' in allergies or 'eggs' in allergies:
-        foods = foods.filter(contains_egg=False)
+    foods = allowed_foods(foods, profile.allergies)
         
     # TODO: In future, integrate XGBoost model here.
     # Currently fallback to random scoring with behavioral adjustment

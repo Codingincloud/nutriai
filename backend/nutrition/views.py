@@ -38,12 +38,6 @@ class MealLogViewSet(viewsets.ModelViewSet):
         serializer.save(user=self.request.user, date=date)
 
 
-def _safe_nutrient(food_val, quantity_g, serving_size_g):
-    """Compute nutrient amount, guarding against zero serving size."""
-    s = serving_size_g if serving_size_g and serving_size_g > 0 else 100
-    return (food_val or 0) * quantity_g / s
-
-
 class DailySummaryView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -56,10 +50,10 @@ class DailySummaryView(APIView):
 
         logs = MealLog.objects.filter(user=request.user, date=date).select_related('food')
 
-        total_calories = sum(_safe_nutrient(log.food.calories, log.quantity_g, log.food.serving_size_g) for log in logs)
-        total_protein  = sum(_safe_nutrient(log.food.protein,  log.quantity_g, log.food.serving_size_g) for log in logs)
-        total_carbs    = sum(_safe_nutrient(log.food.carbohydrates, log.quantity_g, log.food.serving_size_g) for log in logs)
-        total_fat      = sum(_safe_nutrient(log.food.fat,      log.quantity_g, log.food.serving_size_g) for log in logs)
+        total_calories = sum(log.nutrient('calories') for log in logs)
+        total_protein  = sum(log.nutrient('protein') for log in logs)
+        total_carbs    = sum(log.nutrient('carbohydrates') for log in logs)
+        total_fat      = sum(log.nutrient('fat') for log in logs)
 
         calorie_target = 2000
         try:
@@ -95,7 +89,7 @@ class WeeklySummaryView(APIView):
         for i in range(6, -1, -1):
             date = today - datetime.timedelta(days=i)
             logs = MealLog.objects.filter(user=request.user, date=date).select_related('food')
-            total_calories = sum(_safe_nutrient(log.food.calories, log.quantity_g, log.food.serving_size_g) for log in logs)
+            total_calories = sum(log.nutrient('calories') for log in logs)
             result.append({
                 'date': str(date),
                 'day': date.strftime('%a'),

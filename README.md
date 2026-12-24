@@ -6,7 +6,7 @@
 
 ## What this is
 
-NutriAI is a personalized nutrition tracking and recommendation system built around Nepali dietary patterns. Most existing nutrition apps use Western food databases — NutriAI uses **NepaliNutriDB**, a custom dataset of 117 traditional Nepali foods (Dal Bhat, Momo, Dhido, Gundruk, Sel Roti, etc.) with full nutritional data.
+NutriAI is a personalized nutrition tracking and recommendation system built around Nepali dietary patterns. Most existing nutrition apps use Western food databases — NutriAI uses **NepaliNutriDB**, a custom dataset of 117 foods, 89 of them Nepali (Dal Bhat, Momo, Dhido, Gundruk, Sel Roti, etc.), with full nutritional data.
 
 **Core features:**
 - XGBoost + Random Forest recommendation engine (R² = 0.87)
@@ -72,7 +72,7 @@ pip install -r requirements.txt
 cp .env.example .env
 
 python manage.py migrate
-python manage.py import_foods   # loads NepaliNutriDB (117 foods)
+python manage.py import_foods   # loads NepaliNutriDB (117 foods, 89 Nepali)
 python manage.py seed_demo_user # creates demo/nutriai123
 python manage.py seed_weight_history
 
