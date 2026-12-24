@@ -75,6 +75,12 @@ class ChatTests(APITestCase):
         self.assertIn('Do not suggest specific foods', prompt)
         self.assertIn('Allergy check: this reply mentions Dal Bhat', reply)
 
+    def test_reply_says_when_an_allergy_was_not_checked(self):
+        for allergies, ai_reply in (('kiwi', 'Have a kiwi.'), ('penuts', 'Snack on peanuts.'),
+                                    ('egg, kiwi', 'Have a kiwi.')):
+            _, reply = self.ask(ai_reply, allergies=allergies)
+            self.assertIn(f"does not know the allergy {allergies.split(', ')[-1]}, so this reply was not checked", reply)
+
     def test_profile_is_sent_to_the_ai(self):
         prompt, _ = self.ask(age=22, gender='male', height_cm=175, weight_kg=70, allergies='Eggs')
         self.assertIn('- Age: 22, Gender: male', prompt)

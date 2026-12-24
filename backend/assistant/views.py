@@ -21,13 +21,17 @@ def _foods_to_avoid(user):
     return [food for food in foods if food.id not in allowed], *read_allergies(allergies)
 
 
-def _allergy_note(reply, avoid, allergens):
+def _allergy_note(reply, avoid, allergens, not_understood):
     """The AI may ignore its instructions, so check the foods it named ourselves."""
     named = named_in_reply(reply, avoid, allergens)
-    if not named:
+    note = ''
+    if named:
+        note += f" this reply mentions {', '.join(named)}, which may not be safe with the allergies in your profile."
+    if not_understood:
+        note += f" NutriAI does not know the allergy {', '.join(not_understood)}, so this reply was not checked for it."
+    if not note:
         return ''
-    return (f"\n\nAllergy check: this reply mentions {', '.join(named)}, which may not be safe with the "
-            "allergies in your profile. This check is a help, not a medical guarantee.")
+    return f"\n\nAllergy check:{note} This check is a help, not a medical guarantee."
 
 
 class ChatView(APIView):
@@ -84,7 +88,7 @@ Provide helpful, personalized, and safe nutrition advice. When relevant, suggest
         except Exception as e:
             reply = f'Sorry, I encountered an error connecting to the AI. Please try again. Error: {str(e)}'
         
-        reply += _allergy_note(reply, avoid, allergens)
+        reply += _allergy_note(reply, avoid, allergens, not_understood)
 
         # Save to DB
         try:
